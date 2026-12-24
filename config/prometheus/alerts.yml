@@ -1,0 +1,20 @@
+groups:
+  - name: demo-service
+    rules:
+      - alert: DemoTargetDown
+        expr: up{job="demo"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: Demo scrape target is unavailable.
+      - alert: DemoHighErrorRate
+        expr: |
+          (sum(rate(demo_http_requests_total{job="demo",status="500"}[1m]))
+           / clamp_min(sum(rate(demo_http_requests_total{job="demo"}[1m])), 0.001)) > 0.2
+          and sum(rate(demo_http_requests_total{job="demo"}[1m])) > 0.1
+        for: 20s
+        labels:
+          severity: warning
+        annotations:
+          summary: More than 20% of demo requests fail.

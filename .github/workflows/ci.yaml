@@ -1,0 +1,45 @@
+name: Verify observability stack
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose-smoke:
+    name: Compose config and live smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - name: Start local services
+        run: ./scripts/up.sh
+      - name: Unit tests and service configuration checks
+        run: ./scripts/check.sh
+      - name: Check metrics and logs through live APIs
+        run: python3 tests/smoke.py
+      - name: Check Grafana health and dashboard provisioning
+        run: |
+          curl --fail --silent --show-error --retry 15 --retry-delay 2 --retry-all-errors \
+            http://127.0.0.1:3000/api/health | jq -e '.database == "ok"'
+          # The password is randomly generated in up.sh and never leaves this runner.
+          password="$(sed -n 's/^GRAFANA_ADMIN_PASSWORD=//p' .env)"
+          curl --fail --silent --show-error --retry 15 --retry-delay 2 --retry-all-errors \
+            -u "admin:$password" http://127.0.0.1:3000/api/dashboards/uid/demo-service |
+            jq -e '.dashboard.uid == "demo-service"'
+      - name: Show service logs if a check fails
+        if: failure()
+        run: docker compose logs --tail 100 --no-color
+      - name: Remove local stack
+        if: always()
+        run: |
+          if test -f .env; then
+            docker compose down -v --remove-orphans
+            rm -f .env
+          fi

@@ -1,0 +1,35 @@
+rule_files:
+  - /etc/prometheus/alerts.yml
+evaluation_interval: 5s
+tests:
+  - interval: 5s
+    input_series:
+      - series: 'up{job="demo",instance="demo:8080"}'
+        values: '0+0x12'
+    alert_rule_test:
+      - eval_time: 20s
+        alertname: DemoTargetDown
+        exp_alerts: []
+      - eval_time: 40s
+        alertname: DemoTargetDown
+        exp_alerts:
+          - exp_labels:
+              job: demo
+              instance: demo:8080
+              severity: critical
+            exp_annotations:
+              summary: Demo scrape target is unavailable.
+  - interval: 5s
+    input_series:
+      - series: 'demo_http_requests_total{job="demo",status="200"}'
+        values: '0+5x20'
+      - series: 'demo_http_requests_total{job="demo",status="500"}'
+        values: '0+5x20'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: DemoHighErrorRate
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: More than 20% of demo requests fail.
