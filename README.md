@@ -40,7 +40,7 @@ To run directly with Compose, copy `.env.example` to `.env` and set a new passwo
 python3 tests/smoke.py
 ```
 
-The first command runs the HTTP app's unit tests, checks Compose and each service configuration, and evaluates the Prometheus rules against synthetic counters. The smoke test calls the live app, then verifies the failure counter reached Prometheus and that the failed request is queryable in Loki. It waits up to 90 seconds for each check. If ports were changed, pass `--demo`, `--prometheus` and `--loki` to the smoke test.
+The first command runs the HTTP app's unit tests, checks Compose and each service configuration, and evaluates the Prometheus rules against synthetic counters. The smoke test calls the live app, then verifies the failure counter reached Prometheus and that its unique event ID, route and HTTP 500 status appear in Loki's JSON log. It produces bounded retry traffic while file discovery and batching catch up and waits up to 120 seconds for each check. If ports were changed, pass `--demo`, `--prometheus` and `--loki` to the smoke test.
 
 The unit test alone requires only Python:
 
@@ -63,7 +63,7 @@ python3 scripts/traffic.py --mode errors --seconds 90
 Check the error panel and Prometheus's Alerts page. The rule requires over 20% failing requests for 20 seconds and a minimum request rate. In Grafana Explore, select Loki and enter:
 
 ```logql
-{service="demo"} | json | status = 500
+{service="demo"} | json | status = "500"
 ```
 
 The injected failures are confined to `/fail`. Restore healthy traffic:

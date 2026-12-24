@@ -34,6 +34,11 @@ services:
     restart: unless-stopped
 
   alloy:
+    depends_on:
+      demo:
+        condition: service_healthy
+      loki:
+        condition: service_started
     image: grafana/alloy:v1.17.1
     command:
       - run

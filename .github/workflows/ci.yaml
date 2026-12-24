@@ -35,7 +35,11 @@ jobs:
             jq -e '.dashboard.uid == "demo-service"'
       - name: Show service logs if a check fails
         if: failure()
-        run: docker compose logs --tail 100 --no-color
+        run: |
+          docker compose logs --tail 100 --no-color
+          docker compose exec -T demo python -c 'from pathlib import Path; print(Path("/var/log/demo/app.log").read_text()[-3000:])' || true
+          curl --silent --show-error --max-time 10 --get http://127.0.0.1:3100/loki/api/v1/query_range \
+            --data-urlencode 'query={service="demo"}' --data-urlencode 'limit=10' | jq '.data.result' || true
       - name: Remove local stack
         if: always()
         run: |

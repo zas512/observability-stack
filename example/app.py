@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
 from time import monotonic, sleep
+from uuid import uuid4
 
 
 BUCKETS = (0.025, 0.1, 0.25, 0.5, 1, 2)
@@ -70,9 +71,11 @@ class DemoHandler(BaseHTTPRequestHandler):
         status = 500 if path == "/fail" else 200
         duration = monotonic() - started
         self.server.metrics.observe(status, duration)
-        event = {"event": "request", "route": path, "status": status,
+        event = {"event": "request", "event_id": uuid4().hex,
+                 "route": path, "status": status,
                  "duration_ms": round(duration * 1000, 2)}
         self.server.events.log(logging.ERROR if status == 500 else logging.INFO, json.dumps(event))
+        # FileHandler.emit flushes the complete newline-delimited event before returning.
         return self.respond(status, json.dumps(event).encode(), "application/json")
 
     def log_message(self, *args):

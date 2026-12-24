@@ -1,5 +1,10 @@
 loki.source.file "demo" {
   targets = [{"__path__" = "/var/log/demo/app.log", "service" = "demo"}]
+  tail_from_end = false
+  file_match {
+    enabled = true
+    sync_period = "1s"
+  }
   forward_to = [loki.write.local.receiver]
 }
 
